@@ -34,6 +34,9 @@ footer{position:absolute;bottom:calc(var(--bt) + 2.4dvh);left:6%;right:6%}
 #band::-moz-range-thumb{background:var(--gold);border:none}
 #status,small{color:#cedbed;font-size:16px}
 #status button{color:var(--gold);margin: -12px 0 -12px 12px}
+#status .wide{display:block;margin:-8px auto -6px;font-size:18px;font-weight:550}
+#status .wide:before{content:'';display:inline-block;border:solid transparent;border-width:6px 0 6px 10px;border-left-color:currentColor;margin-right:9px}
+h1 b,#way{font-variant-numeric:tabular-nums}
 #find,.action{margin:1.8dvh 10px 0;padding:5px 16px;color:var(--gold);font-size:22px;font-weight:550}
 #find svg{margin-right:12px;vertical-align:-4px}
 .close{position:fixed;right:12px;top:calc(var(--top) + 8px);font:32px Arial;z-index:3;text-shadow:0 1px 5px #001}

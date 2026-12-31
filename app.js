@@ -7,6 +7,13 @@ let date,day,light,fixed,en=false,dusk=false,playing=true,live=false,selected=nu
 const title=document.title
 const L=(a,b)=>en?b:a,N=n=>en?String(n):String(n).replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c]),name=d=>en?d.en:d.bn
 function stamp(s){let n=Math.floor(s);return N((Math.floor(n/3600)%12||12)+':'+String(Math.floor(n/60)%60).padStart(2,0)+':'+String(n%60).padStart(2,0))}
+const hm=s=>stamp(s).slice(0,-3)
+function span(s){
+ const h=Math.floor(s/3600),m=Math.floor(s/60)%60,r=Math.floor(s%60),one=(n,b,e)=>L(N(n)+' '+b,n+' '+e+(n===1?'':'s'))
+ return (h?[one(h,'ঘণ্টা','hour'),m&&one(m,'মিনিট','minute')]:[m&&one(m,'মিনিট','minute'),(r||!m)&&one(r,'সেকেন্ড','second')]).filter(Boolean).join(' ')
+}
+// "at 6:27" as it is said: ৬:২৭-এ, on the full hour ৫টায়
+const at=t=>L(t.endsWith(':০০')?t.slice(0,-3)+'টায়':t+'-এ',t)
 const image=async src=>{let i=new Image();i.src='img/'+src;await i.decode();return i}
 const json=r=>r.json(),[rows,relief,raw,ridges,bytes]=await Promise.all([fetch('data/districts.json').then(json),image('land.webp'),image('time.png'),fetch('data/horizon.json').then(json),fetch('data/horizon.bin').then(r=>r.arrayBuffer())])
 rows.forEach((d,i)=>{d.x=(d.lon-87.4)/6;d.y=(27.6-d.lat)/8;d.place=i})
@@ -202,8 +209,39 @@ const nearWord=()=>date===dhaka()?L('আজ','Today'):date===dhaka(1)?L('কা�
 const inWindow=()=>period()===(dusk?'set':'rise')
 // The day's light runs over the country once; in the live hour it runs up to this very second.
 let opening=null
+// The next first light is still ahead: today's or tomorrow's, not a day somebody looked up.
+const waiting=()=>!dusk&&(special()||!!nearWord())&&seconds()<light.first.sunrise
+// When to come for the whole live run: the five minutes before the first light.
+const come=l=>hm(Math.floor((l.first.sunrise-60)/300)*300)
+let headline
+// What is true right now: how long until the light, where it is, or that it has arrived and when it comes again.
+function head(){
+ const s=seconds(),first=light.first,today=date===dhaka(),who=special()?L('নতুন বছরের প্রথম রোদ','The first light of 2027'):near?L(near+'কের প্রথম রোদ',near+'’s first light'):''
+ let a=who,b,way=''
+ if(dusk){
+  a=special()?L('নতুন বছরের প্রথম সন্ধ্যা','When does dusk fall'):near?L(near+'কের সন্ধ্যা','Dusk '+near.toLowerCase()):dateWords()
+  b=special()?L('কখন তোমার জেলায়?','in your district?'):near?L('কখন তোমার জেলায়?','When will it reach you?'):L('সন্ধ্যা নামে কখন?','When does dusk fall?')
+ }else if(!who){
+  a=dateWords();b=L('রোদ ওঠে কখন?','When does the sun rise?')
+  const [f,l]=[first,light.last].map(d=>name(town(d.id)||d));way=L(f+' থেকে '+l+', '+N(light.minutes)+' মিনিট',f+' to '+l+', '+light.minutes+' minutes')
+ }else if(s<first.sunrise){
+  b=L(span(first.sunrise-s)+' পরে','in '+span(first.sunrise-s))
+  way=[first,light.towns.find(d=>d.id==='dhaka'),light.last].map(d=>L(hm(d.sunrise)+' '+name(town(d.id)||d),name(town(d.id)||d)+' '+hm(d.sunrise))).join(' · ')
+ }else if(today&&s<light.rise.hi){
+  const next=order[order.findIndex(d=>d.sunrise>s)]||(light.last.sunrise>s?light.last:null),lit=order.filter(d=>d.sunrise<=s),n=lit.length
+  b=n?L(N(n)+' জেলায় পৌঁছে গেছে','has reached '+n+' district'+(n===1?'':'s')):special()?L('থানচির চূড়ায় পড়ছে','is on the Thanchi summit'):L('পাহাড়চূড়ায় পড়ছে','is on the hill tops')
+  way=[n&&L('এইমাত্র ','Just now ')+name(lit.at(-1)),next&&L('এরপর ','Next ')+name(town(next.id)||next)].filter(Boolean).join(' · ')
+ }else{
+  const l=sky(dhaka(1))
+  if(!special())a=L(today?'আজকের রোদ':dateWords()+'-এর রোদ',today?'Today’s sunlight':'The sunlight of '+dateWords())
+  b=L('সবার ঘরে পৌঁছে গেছে','has reached every home')
+  way=L('কাল আবার '+at(hm(l.first.sunrise))+'। লাইভ দেখতে '+at(come(l))+' এসো','Again tomorrow at '+hm(l.first.sunrise)+'. Come at '+come(l)+' to see it live')
+ }
+ const all=a+'<br><b>'+b+'</b>'
+ if(headline!==all+way){headline=all+way;$('h1').innerHTML=all;el('way').hidden=!way;txt('way',way)}
+}
 function openingRun(){
- if(special()||reduced||live&&t<=lo)return
+ if(special()||reduced||waiting()||live&&t<=lo)return
  opening={};live=false;playing=true;t=previous=lo;controls();status()
 }
 function mode(evening,animate=true){
@@ -218,22 +256,16 @@ function mode(evening,animate=true){
 }
 function labels(){
  dirty=true;near=nearWord()
- txt('estimate',L('হিসাব','Estimate'))
  for(let f of document.querySelectorAll('.fog'))f.textContent=dusk?L('হিসাব করা সূর্যাস্ত। পশ্চিমে পাহাড় থাকলে সূর্য আগেই আড়ালে যায়।','Calculated sunset. Hills to the west hide the sun early.'):L('হিসাব করা সময়, পাহাড়ের আড়াল ধরে। কুয়াশা থাকলে রোদ একটু দেরিতে দেখা যাবে।','Estimated, hills included. Fog can delay the first glimpse of sun.')
  txt('other',L('অন্য জেলা','Change district'))
  txt('copy',L('কপি','Copy'))
  txt('hint',L('ছবিটা চেপে ধরে সেভ করো\nনা হলে উপরের ⋮ থেকে Chrome-এ খোলো','Hold the image to save it\nOr open in Chrome from ⋮ above'))
  document.documentElement.lang=en?'en':'bn'
  txt('lang',L('EN','বাংলা'))
- $('h1').innerHTML=dusk?L('নতুন বছরের প্রথম সন্ধ্যা<br><b>কখন তোমার জেলায়?</b>','When does dusk fall<br><b>in your district?</b>'):L('নতুন বছরের প্রথম রোদ<br><b>কখন তোমার জেলায়?</b>','The first light of 2027<br><b>When will it reach you?</b>')
- if(!special())$('h1').innerHTML=near?(dusk?L(near+'কের সন্ধ্যা','Dusk '+near.toLowerCase()):L(near+'কের প্রথম রোদ',near+'’s first light'))+'<br><b>'+L('কখন তোমার জেলায়?','When will it reach you?')+'</b>':dateWords()+'<br><b>'+(dusk?L('সন্ধ্যা নামে কখন?','When does dusk fall?'):L('রোদ ওঠে কখন?','When does the sun rise?'))+'</b>'
- el('way').hidden=special()||dusk
- if(!special()){const [a,z]=[light.first,light.last].map(d=>name(town(d.id)||d));txt('way',L(a+' থেকে '+z+', '+N(light.minutes)+' মিনিট',a+' to '+z+', '+light.minutes+' minutes'))}
  document.title=special()?title:L('রোদ কখন তোমার জেলায়? · ','When does the sun rise? · ')+dateWords()
- for(let [id,label] of [['rise',L('রোদ আসে','Sunrise')],['set',L('সন্ধ্যা নামে','Sunset')],['find',L('আমার জেলা খুঁজি','Find my district')]]){
+ for(let [id,label] of [['rise',L('রোদ আসে','Sunrise')],['set',L('সন্ধ্যা নামে','Sunset')],['find',L('আমার জেলায় কয়টায়?','When in my district?')]]){
  $('#'+id+' span').textContent=label;el(id).classList.toggle('active',id===(dusk?'set':'rise'))
  }
- if(period()==='day'&&!dusk)$('h1').innerHTML=L('আজকে রোদ সবার ঘরে<br><b>পৌঁছে গেছে</b>','Sunlight has reached<br><b>every home today</b>')
  txt('data',L('পাহাড়ের উচ্চতা: Copernicus DEM · শহরের জায়গা: © OpenStreetMap contributors · ছবি: AI','Heights: Copernicus DEM · Town positions: © OpenStreetMap contributors · Pictures: AI'))
  el('query').placeholder=L('জেলার নাম লেখো','Type your district')
  el('person').placeholder=L('তোমার নাম','Your name')
@@ -251,16 +283,29 @@ function controls(){
  el('play').ariaLabel=playing?L('থামাও','Pause'):L('চালাও','Play')
 }
 function status(){
- txt('clock',L('এখন ','Now ')+N(new Date(now()+21600000).toISOString().slice(11,19)))
- let wait=Math.ceil(light.rise.lo-seconds()),hours=Math.floor(wait/3600)
- const real=live||!!opening&&inWindow()
- let msg=!playing&&['day','after'].includes(period())?L('আবার দেখতে ▶ চাপো','Press ▶ to replay'):real?L('এখন, সত্যি সময়ে','Live in Bangladesh'):!dusk&&wait>0&&(special()||wait<172800)?L('প্রথম রোদ আসতে আর ','First light in ')+N(hours+':'+String(Math.floor(wait/60)%60).padStart(2,'0')+':'+String(wait%60).padStart(2,'0')):dateWords()
- if(el('status').dataset.msg===msg&&!!el('status').childElementCount===(inWindow()))return
- el('status').dataset.msg=msg;txt('status',msg)
+ const c=((now()+21600000)%864e5+864e5)%864e5/1000,h=Math.floor(c/3600)
+ txt('clock',L('এখন '+(h<4||h>19?'রাত':h<7?'ভোর':h<12?'সকাল':h<15?'দুপুর':h<18?'বিকাল':'সন্ধ্যা')+' ','Now ')+stamp(c)+L('',h<12?' am':' pm'))
+ head()
+ const real=live||!!opening&&inWindow(),soon=waiting(),idle=!playing&&!opening,again=()=>{live=false;opening=null;t=previous=lo;readyAt=0;playing=true;controls();status()}
+ txt('estimate',real||!!opening?L('হিসাব','Estimate'):playing?soon?L('এভাবে আসবে, দ্রুত দেখাচ্ছি','How it will come, sped up'):L('দ্রুত দেখাচ্ছি','Sped up'):soon&&t>=hi?L('এভাবেই আসবে','This is how it will come'):L('হিসাব','Estimate'))
+ let msg=dateWords(),act,go
  if(inWindow()){
- let b=document.createElement('button');b.textContent=real?L('দ্রুত দেখো','Play fast'):L('এখন দেখো','Live')
- b.onclick=()=>{live=!live&&!opening;opening=null;playing=true;t=live?seconds():lo;previous=t;controls();status()}
- el('status').append(b)
+  if(real)msg=L('এখন, সত্যি সময়ে','Live in Bangladesh')
+  act=real?L('দ্রুত দেখো','Play fast'):L('এখন দেখো','Live')
+  go=()=>{live=!live&&!opening;opening=null;playing=true;t=live?seconds():lo;previous=t;controls();status()}
+ }else if(soon){
+  msg=L('পুরোটা লাইভ দেখতে '+(date===dhaka()?'':'কাল ')+'ভোর '+at(come(light))+' এসো','Come at '+come(light)+' am'+(date===dhaka()?'':' tomorrow')+' to see it live')
+  if(idle){act=L('কীভাবে আসবে, দেখো','See how it will come');go=again}
+ }else if(idle&&date<=dhaka()&&['day','after'].includes(period())){
+  msg='';act=dusk?L('কীভাবে নামে, দেখো','See how it falls'):L('কীভাবে আসলো, দেখো','See how it came');go=again
+ }
+ const key=[msg,act,real,soon].join()
+ if(el('status').dataset.msg===key)return
+ el('status').dataset.msg=key;txt('status',msg)
+ if(act){
+  const b=document.createElement('button');b.textContent=act;b.onclick=go
+  if(!inWindow())b.className='wide'
+  el('status').append(b)
  }
 }
 function soundUI(){
@@ -366,7 +411,7 @@ function search(){
  for(let d of [...rows,...el('query').value.trim()?[extra]:[]].sort((a,b)=>name(a).localeCompare(name(b),en?'en':'bn'))){
  if(!normalize(d.bn+d.en+(d.also||'')).includes(normalize(el('query').value)))continue
  let b=document.createElement('button'),s=document.createElement('small')
- b.textContent=name(d);s.textContent=en?d.bn:d.en;b.append(s);if(picking===true&&d===selected)continue;b.onclick=()=>{if(picking==='letter'){letter.to=d;el('list').close();letterWords()}else if(picking){receiver=d;el('list').close();promptLink()}else openTown(d)};box.append(b)
+ b.textContent=name(d);s.textContent=(en?d.bn:d.en)+' · '+hm(d[field]);b.append(s);if(picking===true&&d===selected)continue;b.onclick=()=>{if(picking==='letter'){letter.to=d;el('list').close();letterWords()}else if(picking){receiver=d;el('list').close();promptLink()}else openTown(d)};box.append(b)
  }
  if(!box.childElementCount)box.textContent=L('অন্য বানানে লিখে দেখো','Try another spelling')
  box.scrollTop=0
@@ -416,7 +461,7 @@ function openTown(d){
  let line=dusk?L('প্রথম শহরের পরে ','After the first town · ')+N(Math.floor(delay/60))+L(' মিনিট ','m ')+N(delay%60)+L(' সেকেন্ড','s'):light.first.id===d.id?L('দেশের প্রথম রোদ','First light in the country'):(special()?L('থানচির প্রথম রোদের ', 'After Thanchi · '):light.hill?L('পাহাড়চূড়ার প্রথম রোদের ','After the first hill top · '):L('দেশের প্রথম রোদের ','After the first town · '))+N(Math.floor(d.first/60))+L(' মিনিট ','m ')+N(d.first%60)+L(' সেকেন্ড পরে','s')
  let before=p?L(name(p)+' থেকে '+N(d[field]-p[field])+' সেকেন্ড পরে',(d[field]-p[field])+'s after '+name(p)):L('সবার আগে','First')
  let after=n?L('এরপর ','Next · ')+name(n):L('সবার শেষে','Last')
- el('story').innerHTML=(i<0?'':'<small>'+L('৬৪ জেলার মধ্যে '+N(i+1)+' নম্বরে', 'No. '+(i+1)+' of 64')+'</small>')+'<h2>'+name(d)+'</h2><strong>'+stamp(d[field])+'</strong>'+(date===nextDawn()?'':'<small class="day">'+dateWords()+'</small>')+'<p>'+line+(i<0?'':'<br>'+before+'<br>'+after)+'</p><p>'+wish(d,i)+'</p>'
+ el('story').innerHTML=(i<0?'':'<small>'+L('৬৪ জেলার মধ্যে '+N(i+1)+' নম্বরে', 'No. '+(i+1)+' of 64')+'</small>')+'<h2>'+name(d)+'</h2><strong>'+stamp(d[field])+'</strong>'+(waiting()&&d.sunrise>seconds()?'<small class="day">'+L('আর '+span(d.sunrise-seconds())+' পরে','in '+span(d.sunrise-seconds()))+'</small>':date===nextDawn()?'':'<small class="day">'+dateWords()+'</small>')+'<p>'+line+(i<0?'':'<br>'+before+'<br>'+after)+'</p><p>'+wish(d,i)+'</p>'
  let id=art[d.id],pic=el('picture');pic.replaceChildren()
 
  if(id){
