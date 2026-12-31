@@ -19,6 +19,7 @@ header{margin:calc(var(--top) + 10px) 14px 0 24px;font-size:16px}
 #clock:before{content:'';display:inline-block;width:6px;height:6px;background:var(--gold);border-radius:50%;box-shadow:0 0 9px #ffc479;margin:0 8px 3px 0}
 h1{font-size:clamp(28px,4.25dvh,42px);line-height:1.18;font-weight:500;margin:1.4dvh auto}
 h1 b{font-weight:600}
+#way:not([hidden]){display:block;margin-top:-.6dvh;font-size:17px}
 footer{position:absolute;bottom:calc(var(--bt) + 2.4dvh);left:6%;right:6%}
 .row button span,.row svg{display:block;margin:auto}
 .row svg{width:31px}
@@ -55,11 +56,12 @@ article{position:absolute;bottom:0;width:100%;padding:120px 14px calc(var(--bt) 
 article button{pointer-events:auto}
 h2{font-size:36px;margin:0;font-weight:550}
 p{margin:10px auto;max-width:490px}
+#story .day{display:block}
 #story strong{font-size:32px;color:var(--gold);font-weight:500}
 #editor{gap:10px;padding-top:calc(var(--top) + 53px)}
 #poster{height:min(63dvh,108vw);min-height:0;max-width:100%;object-fit:contain;box-shadow:0 7px 36px #010713}
 #editor .action{margin-top:0}
-@media(max-height:700px){header{margin-top:var(--top)}h1{margin:0}footer{bottom:calc(var(--bt) + 6px)}#find{margin-top:4px}article{font-size:17px;padding-bottom:calc(var(--bt) + 14px)}p{margin:6px auto}}
+@media(max-height:700px){header{margin-top:var(--top)}h1{margin:0}#way:not([hidden]){margin-top:3px;font-size:16px}footer{bottom:calc(var(--bt) + 6px)}#find{margin-top:4px}article{font-size:17px;padding-bottom:calc(var(--bt) + 14px)}p{margin:6px auto}}
 @media(prefers-reduced-motion:reduce){*,*:after{animation-duration:0s!important;animation-delay:0s!important}}
 
 body:has(dialog[open]) main{visibility:hidden}
@@ -137,6 +139,7 @@ body:has(#gift:not([hidden])) #lights{pointer-events:none}
  main{right:auto;left:4vw;width:33vw;max-width:none;display:flex;flex-direction:column;justify-content:center;gap:7vh}
  header{margin:0;font-size:clamp(16px,1.45vw,24px)}
  h1{font-size:clamp(27px,3.25vw,68px);margin:0}
+ #way:not([hidden]){margin-top:-5vh;font-size:clamp(17px,1.4vw,26px)}
  footer{position:static}
  #time{font-size:4.2vw}
  .row button,#status{font-size:clamp(16px,1.4vw,26px)}

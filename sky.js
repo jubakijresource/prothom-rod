@@ -65,8 +65,8 @@ export function createSky(rows,horizon,bytes){
   const by=k=>[...day.towns].sort((a,b)=>a[k]-b[k]),am=by('sunrise'),pm=by('sunset')
   const top=[...day.tops].sort((a,b)=>a.sunrise-b.sunrise)[0],hill=top.sunrise<am[0].sunrise,first=hill?top:am[0]
   // First light on a hill top or in a town, whichever is earlier, to the last of the 64 towns; "whole" goes on to the ground at Tetulia, where the film ends, when that is later.
-  const lit=am.at(-1).sunrise-first.sunrise,whole=Math.max(am.at(-1).sunrise,...day.edge.map(d=>d.sunrise))-first.sunrise
-  Object.assign(day,{date,first,hill,top,firstTown:am[0],lastTown:am.at(-1),lit,whole,minutes:round(whole/60)})
+  const last=[am.at(-1),...day.edge].reduce((a,b)=>b.sunrise>a.sunrise?b:a),lit=am.at(-1).sunrise-first.sunrise,whole=last.sunrise-first.sunrise
+  Object.assign(day,{date,first,hill,top,firstTown:am[0],lastTown:am.at(-1),last,lit,whole,minutes:round(whole/60)})
   if(is)Object.assign(day,january,{terrain:1})
   else{
    const jd=julian(date),shift=clockShift(date),make=(s,lo,from,hi,zero,base)=>({from,lo,hi,zero,mid:base.mid+plain(date,s)+shift-plain(JANUARY,s),x:-1440,y:slope(s,jd)})

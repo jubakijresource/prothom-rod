@@ -20,7 +20,7 @@ function nextDawn(){
 }
 function startDate(){
  if(valid(hash.get('on'))){fixed=true;return hash.get('on')}
- if((hash.has('d')||params.has('d'))&&dhaka()<='2027-01-02'){fixed=true;return JANUARY}
+ if(hash.has('d')||params.has('d')){fixed=true;return JANUARY}
  return nextDawn()
 }
 const map=el('land'),lamps=el('lights'),ctx=lamps.getContext('2d'),gl=(()=>{try{return map.getContext('webgl2',{alpha:false,antialias:false})}catch{return null}})()
@@ -200,7 +200,14 @@ const months=[['জানুয়ারি','January'],['ফেব্রুয�
 function dateWords(){const [y,m,d]=date.split('-').map(Number);return N(d)+' '+L(...months[m-1])+' '+N(y)}
 const nearWord=()=>date===dhaka()?L('আজ','Today'):date===dhaka(1)?L('কাল','Tomorrow'):''
 const inWindow=()=>period()===(dusk?'set':'rise')
+// The day's light runs over the country once; in the live hour it runs up to this very second.
+let opening=null
+function openingRun(){
+ if(special()||reduced||live&&t<=lo)return
+ opening={};live=false;playing=true;t=previous=lo;controls();status()
+}
 function mode(evening,animate=true){
+ opening=null
  if(animate&&!reduced){transition=performance.now()/1000;from=t}else transition=0
  dusk=evening;field=dusk?'sunset':'sunrise'
  order=[...rows].sort((a,b)=>a[field]-b[field])
@@ -219,7 +226,9 @@ function labels(){
  document.documentElement.lang=en?'en':'bn'
  txt('lang',L('EN','বাংলা'))
  $('h1').innerHTML=dusk?L('নতুন বছরের প্রথম সন্ধ্যা<br><b>কখন তোমার জেলায়?</b>','When does dusk fall<br><b>in your district?</b>'):L('নতুন বছরের প্রথম রোদ<br><b>কখন তোমার জেলায়?</b>','The first light of 2027<br><b>When will it reach you?</b>')
- if(!special())$('h1').innerHTML=(near&&near+' · ')+dateWords()+'<br><b>'+(dusk?L('সন্ধ্যা নামে কখন?','When does dusk fall?'):L('রোদ ওঠে কখন?','When does the sun rise?'))+'</b>'
+ if(!special())$('h1').innerHTML=near?(dusk?L(near+'কের সন্ধ্যা','Dusk '+near.toLowerCase()):L(near+'কের প্রথম রোদ',near+'’s first light'))+'<br><b>'+L('কখন তোমার জেলায়?','When will it reach you?')+'</b>':dateWords()+'<br><b>'+(dusk?L('সন্ধ্যা নামে কখন?','When does dusk fall?'):L('রোদ ওঠে কখন?','When does the sun rise?'))+'</b>'
+ el('way').hidden=special()||dusk
+ if(!special()){const [a,z]=[light.first,light.last].map(d=>name(town(d.id)||d));txt('way',L(a+' থেকে '+z+', '+N(light.minutes)+' মিনিট',a+' to '+z+', '+light.minutes+' minutes'))}
  document.title=special()?title:L('রোদ কখন তোমার জেলায়? · ','When does the sun rise? · ')+dateWords()
  for(let [id,label] of [['rise',L('রোদ আসে','Sunrise')],['set',L('সন্ধ্যা নামে','Sunset')],['find',L('আমার জেলা খুঁজি','Find my district')]]){
  $('#'+id+' span').textContent=label;el(id).classList.toggle('active',id===(dusk?'set':'rise'))
@@ -244,12 +253,13 @@ function controls(){
 function status(){
  txt('clock',L('এখন ','Now ')+N(new Date(now()+21600000).toISOString().slice(11,19)))
  let wait=Math.ceil(light.rise.lo-seconds()),hours=Math.floor(wait/3600)
- let msg=!playing&&['day','after'].includes(period())?L('আবার দেখতে ▶ চাপো','Press ▶ to replay'):live?L('এখন, সত্যি সময়ে','Live in Bangladesh'):!dusk&&wait>0&&(special()||wait<172800)?L('প্রথম রোদ আসতে আর ','First light in ')+N(hours+':'+String(Math.floor(wait/60)%60).padStart(2,'0')+':'+String(wait%60).padStart(2,'0')):dateWords()
+ const real=live||!!opening&&inWindow()
+ let msg=!playing&&['day','after'].includes(period())?L('আবার দেখতে ▶ চাপো','Press ▶ to replay'):real?L('এখন, সত্যি সময়ে','Live in Bangladesh'):!dusk&&wait>0&&(special()||wait<172800)?L('প্রথম রোদ আসতে আর ','First light in ')+N(hours+':'+String(Math.floor(wait/60)%60).padStart(2,'0')+':'+String(wait%60).padStart(2,'0')):dateWords()
  if(el('status').dataset.msg===msg&&!!el('status').childElementCount===(inWindow()))return
  el('status').dataset.msg=msg;txt('status',msg)
  if(inWindow()){
- let b=document.createElement('button');b.textContent=live?L('দ্রুত দেখো','Play fast'):L('এখন দেখো','Live')
- b.onclick=()=>{live=!live;playing=true;t=live?seconds():lo;previous=t;controls();status()}
+ let b=document.createElement('button');b.textContent=real?L('দ্রুত দেখো','Play fast'):L('এখন দেখো','Live')
+ b.onclick=()=>{live=!live&&!opening;opening=null;playing=true;t=live?seconds():lo;previous=t;controls();status()}
  el('status').append(b)
  }
 }
@@ -292,7 +302,12 @@ function frame(ms){
  }
  if(gift){flight(ms);return}
  if(live)t=seconds()
- else if(playing&&ms>readyAt&&!transition){
+ else if(opening){
+ opening.begin??=ms+350
+ const k=clamp((ms-opening.begin)/2200),now=inWindow()
+ t=lo+((now?clamp(seconds(),lo,hi):hi)-lo)*k*k*(3-2*k)
+ if(k===1){opening=null;live=playing=now;controls();status()}
+ }else if(playing&&ms>readyAt&&!transition){
  t=Math.min(hi,t+Math.min(dt,100)*.06)
  if(t===hi){playing=false;controls();status()}
  }
@@ -323,7 +338,7 @@ function wake(){
  clearTimeout(timer)
  if(!pending){pending=true;requestAnimationFrame(ms=>{pending=false;frame(ms)})}
 }
-function stop(v){t=v;live=playing=false;transition=0;controls();status()}
+function stop(v){opening=null;t=v;live=playing=false;transition=0;controls();status()}
 el('play').onclick=()=>{if(playing)stop(t);else{if(t>=hi)t=lo;playing=true;readyAt=0;controls();status()}}
 el('band').oninput=e=>stop(+e.target.value)
 el('rise').onclick=()=>{if(dusk)mode(false)}
@@ -401,7 +416,7 @@ function openTown(d){
  let line=dusk?L('প্রথম শহরের পরে ','After the first town · ')+N(Math.floor(delay/60))+L(' মিনিট ','m ')+N(delay%60)+L(' সেকেন্ড','s'):light.first.id===d.id?L('দেশের প্রথম রোদ','First light in the country'):(special()?L('থানচির প্রথম রোদের ', 'After Thanchi · '):light.hill?L('পাহাড়চূড়ার প্রথম রোদের ','After the first hill top · '):L('দেশের প্রথম রোদের ','After the first town · '))+N(Math.floor(d.first/60))+L(' মিনিট ','m ')+N(d.first%60)+L(' সেকেন্ড পরে','s')
  let before=p?L(name(p)+' থেকে '+N(d[field]-p[field])+' সেকেন্ড পরে',(d[field]-p[field])+'s after '+name(p)):L('সবার আগে','First')
  let after=n?L('এরপর ','Next · ')+name(n):L('সবার শেষে','Last')
- el('story').innerHTML=(i<0?'':'<small>'+L('৬৪ জেলার মধ্যে '+N(i+1)+' নম্বরে', 'No. '+(i+1)+' of 64')+'</small>')+'<h2>'+name(d)+'</h2><strong>'+stamp(d[field])+'</strong><p>'+line+(i<0?'':'<br>'+before+'<br>'+after)+'</p><p>'+wish(d,i)+'</p>'
+ el('story').innerHTML=(i<0?'':'<small>'+L('৬৪ জেলার মধ্যে '+N(i+1)+' নম্বরে', 'No. '+(i+1)+' of 64')+'</small>')+'<h2>'+name(d)+'</h2><strong>'+stamp(d[field])+'</strong>'+(date===nextDawn()?'':'<small class="day">'+dateWords()+'</small>')+'<p>'+line+(i<0?'':'<br>'+before+'<br>'+after)+'</p><p>'+wish(d,i)+'</p>'
  let id=art[d.id],pic=el('picture');pic.replaceChildren()
 
  if(id){
@@ -423,16 +438,16 @@ function limit(s,most=32){
 }
 let painting,receiver,feedback
 function card(){
- const c=poster.getContext('2d'),d=selected,i=order.indexOf(d)
+ const c=poster.getContext('2d'),d=selected,i=order.indexOf(d),any=!special(),low=any?760:800
  c.resetTransform();c.shadowBlur=0
  c.fillStyle='#051124';c.fillRect(0,0,1080,1350)
  if(painting){
- c.drawImage(painting,0,260,810,600,0,0,1080,800)
+ c.drawImage(painting,0,any?190:260,810,low*.75,0,0,1080,low)
  }else draw(c,1080,1350,3,0,true)
- let shade=c.createLinearGradient(0,0,0,800)
+ let shade=c.createLinearGradient(0,0,0,low)
  for(let [i,a] of [[0,.8],[.24,.04],[.52,0],[.73,.46],[.93,.97],[1,1]])shade.addColorStop(i,'rgba(5,17,36,'+a+')')
- c.fillStyle=shade;c.fillRect(0,0,1080,800)
- c.fillStyle='#051124';c.fillRect(0,800,1080,550)
+ c.fillStyle=shade;c.fillRect(0,0,1080,low)
+ c.fillStyle='#051124';c.fillRect(0,low,1080,1350-low)
  c.textAlign='center';c.shadowBlur=14;c.shadowColor='#031027'
  function line(s,y,size,font='A',color='#fff5da'){
  c.fillStyle=color;c.font=size+'px '+font
@@ -440,14 +455,22 @@ function card(){
  c.fillText(s,540,y)
  }
  const gold='#ffd27a'
- line(dateWords(),85,42,'A')
- line(person.value.trim()||L('তোমার জন্য','For you'),751,134,'K')
- line(name(d)+' · '+(dusk?L('সন্ধ্যা ','Dusk '):L('সকাল ','Morning '))+stamp(d[field]),862,68,'A',gold)
+ const when=name(d)+' · '+(dusk?L('সন্ধ্যা ','Dusk '):L('সকাল ','Morning '))+stamp(d[field]),whose=person.value.trim()||L('তোমার জন্য','For you')
+ line(dateWords(),any?72:85,42,'A')
+ if(any){
+ line(whose,882,134,'K')
+ line(when,1003,66,'A',gold)
+ line(dusk?L('এই সন্ধ্যাটা','May this evening'):date===dhaka()?L('আজকের সকালটা','May this morning'):L('এই সকালটা','May that morning'),1130,62)
+ line(L('তোমার হোক।','be yours.'),1220,69,'K',gold)
+ }else{
+ line(whose,751,134,'K')
+ line(when,862,68,'A',gold)
  if(i>=0)line((i?gap(d)+' · ':'')+L('৬৪-র মধ্যে '+N(i+1)+' নম্বর', 'No. '+(i+1)+' of 64'),942,43)
  c.drawImage(halo,489,969,102,102)
  line(L('সবার ঘরে আলো পৌঁছাক।','May the light reach every home.'),1133,60)
  line(L('তোমার ঘরেও।','Yours too.'),1219,67,'K',gold)
  line(L('হিসাব করা সময়','Estimated time'),1312,29,'A','#bbc8dc')
+ }
  if(embedded){el('held').src=poster.toDataURL();el('held').alt=name(d)+' · '+stamp(d[field])}
  poster.dataset.ready=d.id
 }
@@ -680,6 +703,7 @@ el('reply').onclick=()=>{const g=leaveGift();stop(lo);openLetter(g.to,g.from,g.w
 const direct=town(hash.get('d')),sender=town(hash.get('from')),who=limit(hash.get('n')).trim()
 mode(!direct&&period()==='set',false)
 readyAt=performance.now()+1500
+if(!direct)openingRun()
 if(direct&&sender)receive(sender,direct)
 else if(direct&&!hash.has('from')){
  person.value=who;openTown(direct)
