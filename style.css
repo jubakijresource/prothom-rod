@@ -77,9 +77,42 @@ dialog input:focus{outline:none;background:#05112488}
 #gift:not([hidden])~main{visibility:hidden}
 
 body:has(#gift:not([hidden])) #lights{pointer-events:none}
-#gift{position:fixed;inset:6% 7%;font-size:clamp(22px,3.4dvh,36px);text-wrap:balance;overflow-wrap:anywhere;animation:appear .85s both;text-shadow:0 2px 9px #041024}
-#gift b{position:absolute;bottom:4%;left:0;right:0;color:var(--gold);font-weight:500}
-#gift b:not(:empty){animation:appear .75s both}
+#gift{position:fixed;inset:0;font-size:clamp(22px,3.4dvh,36px);text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 2px 9px #041024}
+#gift>span{position:absolute;inset:6% 7% auto;animation:appear .6s both}
+#gift>span{transition:opacity .4s}
+#gift>.quiet{opacity:0}
+#gift>.long{font-size:20px}
+#gift [hidden],#gift>[hidden]{display:none}
+#dawn{position:absolute;inset:0;animation:curtain 1.5s cubic-bezier(.6,0,.2,1) both}
+#dawn:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#ffb45a,#fff1cf 50%,#ffb45a);animation:glare 1.5s ease-in both;pointer-events:none}
+@keyframes curtain{0%{clip-path:inset(50% 49.6%)}25%{clip-path:inset(0 49.6%)}100%{clip-path:inset(0)}}
+@keyframes glare{35%{opacity:1}100%{opacity:0}}
+#scene,#scene>*{position:absolute;inset:0;width:100%;height:100%;background:var(--night) center 32%/cover}
+#scene{overflow:hidden}
+#scene div{animation:push 19s ease-out both}
+#said{position:absolute;inset:auto 0 0;padding:150px 7% calc(var(--bt) + 4dvh);display:flex;flex-direction:column;align-items:center;gap:8px;background:linear-gradient(transparent,#051124d9 38%,#051124);animation:appear .8s 1s both}
+#said b{font:600 clamp(32px,5.4dvh,52px)/1.25 K,A,sans-serif;color:#fff0cf;max-width:620px}
+#said .long{font-size:clamp(25px,4dvh,40px)}
+#said small{font-size:18px;margin-bottom:12px}
+#said button{font-size:20px}
+#dawn.now,#dawn.now:after,#dawn.now #said{animation-duration:0s;animation-delay:0s}
+.main{background:var(--gold);color:#1d1306;border-radius:26px;min-height:52px;padding:6px 28px;font-size:21px;font-weight:600;text-shadow:none}
+.main:hover{color:#1d1306;background:#ffdf9c}
+#send{display:block;margin:1.6dvh auto 0;max-width:100%}
+#detail #make{margin-top:4px;font-size:19px}
+#letter[open]{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;overflow:auto;padding:calc(var(--top) + 56px) 6% calc(var(--bt) + 18px)}
+#letter>*{flex:none}
+#letter label{width:min(100%,460px);text-align:left}
+#letter label span{display:block;color:#cedbed;font-size:17px}
+#letter label input{width:100%;min-height:48px;border-bottom:1px solid #ffffff4d}
+#where{width:min(100%,460px);min-height:64px;text-align:left}
+#where b{font-size:32px;font-weight:600}
+#where b:after{content:'';display:inline-block;width:10px;height:10px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 0 7px 14px}
+#far strong{display:block;font-size:34px;font-weight:600;line-height:1.2}
+#where.set{text-align:center}
+#where.set b{font-size:25px}
+#go{margin-top:10px;min-width:200px}
+#address{font-size:16px}
 #editor{gap:5px;padding:46px 4% 12px;justify-content:safe center;overflow:auto}
 #editor>*{flex:none}
 #poster,#held{width:min(100%,420px);height:auto;aspect-ratio:4/5;box-shadow:0 7px 36px #010713}
@@ -109,9 +142,13 @@ body:has(#gift:not([hidden])) #lights{pointer-events:none}
  .row button,#status{font-size:clamp(16px,1.4vw,26px)}
  #find{font-size:clamp(22px,1.9vw,32px);margin-top:4vh}
  footer .fog{font-size:clamp(13px,1.1vw,19px);margin-top:2vh}
- #gift{inset:36% 63% 30% 5%}
+ #gift>span{inset:36% 63% auto 5%}
+ #said{padding-bottom:8vh}
 }
 @media(max-height:700px){
+ #letter[open]{gap:6px;padding-top:44px}
+ #letter label input{min-height:44px}
+ #where{min-height:54px}
  #editor{gap:2px;padding-top:37px}
  .fog{font-size:12px}
  #editor .action{font-size:18px}

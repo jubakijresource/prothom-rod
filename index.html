@@ -8,7 +8,7 @@
 <link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
 <body>
 <canvas id="land"></canvas><canvas id="lights"></canvas>
-<div id="gift" hidden aria-live="polite"><span></span><b></b></div><main>
+<div id="gift" hidden aria-live="polite"><span></span><section id="dawn" hidden><div id="scene"></div><div id="said"><b></b><small></small><button class="main" id="reply"></button><button id="mine"></button></div></section></div><main>
 <header><span id="clock"></span><button id="sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="mute" d="m16 10 5 5m0-5-5 5"/></svg></button><button id="lang">EN</button></header>
 <h1></h1>
 <footer>
@@ -21,8 +21,11 @@
 <small class="fog"></small><a id="film" hidden></a>
 </footer></main>
 <dialog id="list"><button class="close">×</button><input id="query" type="search"><div id="results"></div><small id="data"></small></dialog>
-<dialog id="detail"><div id="picture"></div><button class="close">×</button><article><div id="story"></div><button class="action" id="make"></button><small class="fog"></small></article></dialog>
+<dialog id="detail"><div id="picture"></div><button class="close">×</button><article><div id="story"></div><button class="main" id="send"></button><button class="action" id="make"></button><small class="fog"></small></article></dialog>
 <dialog id="editor"><button class="close">×</button><input id="person" autocomplete="off" dir="auto"><small id="privacy"></small><canvas id="poster" width="1080" height="1350"></canvas><img hidden id="held"><small hidden id="hint"></small><div><button class="action" id="save"></button><button class="action" id="share" hidden></button></div><div id="prompt"></div>
 <div><button id="pass" class="action"></button><button id="other"></button><button id="copy"></button></div>
 <input id="manual" readonly hidden><small class="fog"></small></dialog>
+<dialog id="letter"><button class="close">×</button><button id="where"><b></b></button><div id="far" hidden aria-live="polite"><strong></strong><small></small></div>
+<label><span></span><input id="toName" autocomplete="off" dir="auto"></label><label><span></span><input id="words" autocomplete="off" dir="auto"></label><label><span></span><input id="myName" autocomplete="off" dir="auto"></label>
+<button class="main" id="go"></button><small hidden id="hold"></small><input id="address" readonly hidden></dialog>
 <script type="module" src="app.js"></script></body></html>
