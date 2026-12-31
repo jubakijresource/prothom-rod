@@ -51,7 +51,6 @@ dialog input{background:#05112455;padding:4px 10px;font-size:23px;width:min(100%
 #picture div:after{content:'';background-image:var(--b);mask:linear-gradient(90deg,transparent 33%,black 66%) 0 0/300% 100%;animation:wipe 4s .35s both;filter:var(--warm)}
 @keyframes wipe{to{mask-position:100% 0}}
 @keyframes push{to{transform:scale(1.12)}}
-#credit{position:absolute;left:18px;top:calc(var(--top) + 22px);font-size:13px;text-shadow:0 1px 4px #000;color:white}
 article{position:absolute;bottom:0;width:100%;padding:120px 14px calc(var(--bt) + 4dvh);background:linear-gradient(transparent,#051124ea 25%,#051124 80%);pointer-events:none}
 article button{pointer-events:auto}
 h2{font-size:36px;margin:0;font-weight:550}

@@ -188,7 +188,7 @@ function labels(){
  $('#'+id+' span').textContent=label;el(id).classList.toggle('active',id===(dusk?'set':'rise'))
  }
  if(period()==='day'&&!dusk)$('h1').innerHTML=L('আজকে রোদ সবার ঘরে<br><b>পৌঁছে গেছে</b>','Sunlight has reached<br><b>every home today</b>')
- txt('data',L('পাহাড়ের উচ্চতা: Copernicus DEM · শহরের জায়গা: © OpenStreetMap contributors','Heights: Copernicus DEM · Town positions: © OpenStreetMap contributors'))
+ txt('data',L('পাহাড়ের উচ্চতা: Copernicus DEM · শহরের জায়গা: © OpenStreetMap contributors · ছবি: AI','Heights: Copernicus DEM · Town positions: © OpenStreetMap contributors · Pictures: AI'))
  el('query').placeholder=L('জেলার নাম লেখো','Type your district')
  el('person').placeholder=L('তোমার নাম','Your name')
  txt('make',L('আমার কার্ড','My card'));txt('privacy',L('লিংকে তোমার নাম আর জেলা যাবে।','Your link includes your name and district.'))
@@ -353,7 +353,7 @@ function openTown(d){
  let after=n?L('এরপর ','Next · ')+name(n):L('সবার শেষে','Last')
  el('story').innerHTML='<small>'+L('৬৪ জেলার মধ্যে '+N(i+1)+' নম্বরে', 'No. '+(i+1)+' of 64')+'</small><h2>'+name(d)+'</h2><strong>'+stamp(d[field])+'</strong><p>'+line+'<br>'+before+'<br>'+after+'</p><p>'+wish(d,i)+'</p>'
  let id=art[d.id],pic=el('picture');pic.replaceChildren()
- txt('credit',id?L('ছবি AI দিয়ে আঁকা','AI illustrations'):'')
+
  if(id){
  let div=document.createElement('div'),one=['coxs','rajshahi','rangpur'].includes(id)
  let a='url(img/'+id+'-a.webp)',b=one?a:'url(img/'+id+'-b.webp)'
